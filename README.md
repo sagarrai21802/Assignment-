@@ -131,4 +131,4 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ## Live URL
 
 - **Repository:** https://github.com/sagarrai21802/Assignment-
-- **Live Deployment:** *Pending `DATABASE_URL` environment variable configuration on Vercel*
+- **Live Deployment:** https://task-board-assignment-three.vercel.app
