@@ -394,87 +394,80 @@ export function TaskBoard({ user }: TaskBoardProps) {
           </div>
         </nav>
 
-        {/* Sidebar Bottom: User Name + Sign Out */}
+        {/* Sidebar Bottom: User Name + Sign Out Icon (single row with hover tooltip) */}
         <div className="border-t border-[#e4e4e7] p-2">
           <div
-            className={`mb-1 flex items-center gap-2 rounded-[4px] px-2 py-1.5 ${
-              sidebarExpanded ? "justify-start" : "justify-center"
+            className={`flex items-center gap-2 rounded-[8px] px-1.5 py-1 ${
+              sidebarExpanded ? "justify-between" : "justify-center"
             }`}
           >
-            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border border-[#e4e4e7] bg-white text-[11px] font-normal text-[#09090b]">
-              {initials}
-            </span>
             {sidebarExpanded && (
-              <span className="truncate text-[13px] font-normal text-[#09090b]">
-                {user.name}
-              </span>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border border-[#e4e4e7] bg-white text-[11px] font-normal text-[#09090b]">
+                  {initials}
+                </span>
+                <span className="truncate text-[13px] font-normal text-[#09090b]">
+                  {user.name}
+                </span>
+              </div>
             )}
-          </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            title="Sign out"
-            className={`clarity-transition flex h-8 w-full cursor-pointer items-center gap-2 rounded-[4px] px-2 text-[13px] font-normal text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#09090b] disabled:cursor-not-allowed disabled:opacity-70 ${
-              sidebarExpanded ? "justify-start" : "justify-center"
-            }`}
-          >
-            {loggingOut ? (
-              <span className="clarity-spinner shrink-0" aria-hidden="true" />
-            ) : (
-              <svg
-                viewBox="0 0 16 16"
-                fill="none"
-                className="h-4 w-4 shrink-0"
-                aria-hidden="true"
+            <div className="group relative shrink-0">
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                aria-label="Sign out"
+                title="Sign out"
+                className="clarity-transition inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-[6px] text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#09090b] disabled:cursor-not-allowed disabled:opacity-70"
               >
-                <path
-                  d="M6 2.5H3.5C2.95 2.5 2.5 2.95 2.5 3.5V12.5C2.5 13.05 2.95 13.5 3.5 13.5H6"
-                  stroke="currentColor"
-                  strokeWidth="1.3"
-                  strokeLinecap="round"
-                />
-                <path
-                  d="M10.5 5L13.5 8L10.5 11M6.5 8H13"
-                  stroke="currentColor"
-                  strokeWidth="1.3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            )}
-            {sidebarExpanded && (
-              <span>{loggingOut ? "Signing out..." : "Sign out"}</span>
-            )}
-          </button>
+                {loggingOut ? (
+                  <span className="clarity-spinner" aria-hidden="true" />
+                ) : (
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    className="h-4 w-4 shrink-0"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M6 2.5H3.5C2.95 2.5 2.5 2.95 2.5 3.5V12.5C2.5 13.05 2.95 13.5 3.5 13.5H6"
+                      stroke="currentColor"
+                      strokeWidth="1.3"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M10.5 5L13.5 8L10.5 11M6.5 8H13"
+                      stroke="currentColor"
+                      strokeWidth="1.3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+              </button>
+              <span
+                role="tooltip"
+                className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-[6px] bg-[#09090b] px-2 py-1 text-[11px] font-normal text-white opacity-0 transition-opacity duration-100 group-hover:opacity-100"
+              >
+                {loggingOut ? "Signing out..." : "Sign out"}
+              </span>
+            </div>
+          </div>
         </div>
       </aside>
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Minimal Top Bar: Logo (when sidebar collapsed) + Single Primary CTA */}
-        <header className="flex h-14 items-center justify-between gap-4 border-b border-[#e4e4e7] bg-white px-4 sm:px-6">
-          <div className="flex items-center">
-            {!sidebarExpanded && (
-              <Image
-                src="/company-logo.png"
-                alt="Digitally Next"
-                width={126}
-                height={38}
-                priority
-                className="h-7 w-auto object-contain"
-              />
-            )}
-          </div>
-
+        {/* Minimal Top Bar: Single Primary CTA only (logo lives in sidebar) */}
+        <header className="flex h-14 items-center justify-end border-b border-[#e4e4e7] bg-white px-4 sm:px-6">
           <button
             type="button"
             onClick={() => {
               setFormError(null);
               setIsModalOpen(true);
             }}
-            className="clarity-transition inline-flex h-8 cursor-pointer items-center gap-2 rounded-[4px] bg-[#09090b] px-3 text-[13px] font-normal text-white hover:bg-[#27272a]"
+            className="clarity-transition inline-flex h-8 cursor-pointer items-center gap-2 rounded-[7px] bg-[#09090b] px-3 text-[13px] font-normal text-white hover:bg-[#27272a]"
           >
             <svg
               viewBox="0 0 16 16"
@@ -522,7 +515,7 @@ export function TaskBoard({ user }: TaskBoardProps) {
             </div>
           )}
 
-          {/* 3-Column Kanban Board (crisp rectangle geometry) */}
+          {/* 3-Column Kanban Board (GetClarity 12px rounded cards & columns) */}
           <section
             aria-label="Kanban Board"
             className="grid grid-cols-1 gap-3 md:grid-cols-3"
@@ -537,9 +530,9 @@ export function TaskBoard({ user }: TaskBoardProps) {
                   onDragOver={(e) => onDragOverColumn(e, colStatus)}
                   onDragLeave={(e) => onDragLeaveColumn(e, colStatus)}
                   onDrop={(e) => onDropColumn(e, colStatus)}
-                  className={`clarity-transition flex min-h-[440px] flex-col gap-2 rounded-[6px] border p-3 ${
+                  className={`clarity-transition flex min-h-[440px] flex-col gap-2 rounded-[12px] border p-3 ${
                     isDragOver
-                      ? "border-[#09090b] bg-[#f4f4f5]"
+                      ? "border-[#71717a] bg-[#f4f4f5]"
                       : "border-[#e4e4e7] bg-[#fafafa]"
                   }`}
                 >
@@ -562,11 +555,11 @@ export function TaskBoard({ user }: TaskBoardProps) {
                   <div className="flex flex-1 flex-col gap-2">
                     {loading ? (
                       <>
-                        <div className="h-[74px] animate-pulse rounded-[4px] border border-[#e5e5e3] bg-white" />
-                        <div className="h-[74px] animate-pulse rounded-[4px] border border-[#e5e5e3] bg-white" />
+                        <div className="h-[82px] animate-pulse rounded-[12px] border border-[#e5e5e3] bg-white" />
+                        <div className="h-[82px] animate-pulse rounded-[12px] border border-[#e5e5e3] bg-white" />
                       </>
                     ) : columnTasks.length === 0 ? (
-                      <div className="flex flex-1 items-center justify-center rounded-[4px] border border-dashed border-[#e4e4e7] px-4 py-8 text-center">
+                      <div className="flex flex-1 items-center justify-center rounded-[12px] border border-dashed border-[#e4e4e7] px-4 py-8 text-center">
                         <p className="text-[12px] font-normal text-[#a1a1aa]">
                           {isDragOver
                             ? `Drop in ${TASK_STATUS_LABELS[colStatus]}`
@@ -584,10 +577,10 @@ export function TaskBoard({ user }: TaskBoardProps) {
                             draggable={!isUpdating}
                             onDragStart={(e) => onDragStart(e, task.id)}
                             onDragEnd={onDragEnd}
-                            className={`clarity-transition select-none cursor-grab rounded-[4px] border border-[#e5e5e3] bg-white p-4 active:cursor-grabbing ${
+                            className={`clarity-transition select-none cursor-grab rounded-[12px] border border-[#e5e5e3] bg-white p-5 active:cursor-grabbing ${
                               isDragging
-                                ? "opacity-40 bg-[#f4f4f5] border-dashed border-[#a1a1aa]"
-                                : "hover:bg-[#fafaf9] hover:border-[#d4d4d8]"
+                                ? "opacity-45 bg-[#e4e4e7]"
+                                : "hover:bg-[#fafaf9]"
                             } ${isUpdating ? "opacity-70" : ""}`}
                           >
                             <p className="text-[13px] font-normal leading-snug text-[#09090b]">
@@ -641,7 +634,7 @@ export function TaskBoard({ user }: TaskBoardProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-task-title"
-            className="clarity-modal-enter w-full max-w-md rounded-[6px] border border-[#e4e4e7] bg-white p-5"
+            className="clarity-modal-enter w-full max-w-md rounded-[12px] border border-[#e4e4e7] bg-white p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#e4e4e7] pb-3">
@@ -689,7 +682,7 @@ export function TaskBoard({ user }: TaskBoardProps) {
                   aria-haspopup="listbox"
                   aria-expanded={dropdownOpen}
                   onClick={() => setDropdownOpen((prev) => !prev)}
-                  className="clarity-transition flex h-10 w-full cursor-pointer items-center justify-between rounded-[4px] border border-[#e4e4e7] bg-white px-3 text-[13px] font-normal text-[#09090b] hover:border-[#a1a1aa] focus:border-[#09090b] focus:outline-none"
+                  className="clarity-transition flex h-10 w-full cursor-pointer items-center justify-between rounded-[8px] border border-[#e4e4e7] bg-white px-3 text-[13px] font-normal text-[#09090b] hover:border-[#a1a1aa] focus:border-[#09090b] focus:outline-none"
                 >
                   <span className="inline-flex items-center gap-2">
                     <StatusIcon
@@ -717,7 +710,7 @@ export function TaskBoard({ user }: TaskBoardProps) {
                 </button>
 
                 <div
-                  className="clarity-dropdown-shell mt-1 rounded-[4px] border border-[#e4e4e7] bg-white"
+                  className="clarity-dropdown-shell mt-1 rounded-[8px] border border-[#e4e4e7] bg-white"
                   data-open={dropdownOpen ? "true" : "false"}
                   style={{
                     borderWidth: dropdownOpen ? 1 : 0,
@@ -783,14 +776,14 @@ export function TaskBoard({ user }: TaskBoardProps) {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="clarity-transition h-8 cursor-pointer rounded-[4px] border border-[#e4e4e7] bg-white px-3 text-[13px] font-normal text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#09090b]"
+                  className="clarity-transition h-8 cursor-pointer rounded-[7px] border border-[#e4e4e7] bg-white px-3 text-[13px] font-normal text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#09090b]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="clarity-transition inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-[4px] bg-[#09090b] px-3.5 text-[13px] font-normal text-white hover:bg-[#27272a] disabled:cursor-not-allowed disabled:opacity-75"
+                  className="clarity-transition inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-[7px] bg-[#09090b] px-3.5 text-[13px] font-normal text-white hover:bg-[#27272a] disabled:cursor-not-allowed disabled:opacity-75"
                 >
                   {creating ? (
                     <>

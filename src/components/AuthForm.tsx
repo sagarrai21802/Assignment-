@@ -53,17 +53,20 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#fafafa] px-4 py-12">
-      <div className="w-full max-w-[380px] rounded-[6px] border border-[#e4e4e7] bg-white p-6">
+      <div className="w-full max-w-[380px] rounded-[12px] border border-[#e4e4e7] bg-white p-6">
         <div className="mb-6">
-          <h1 className="text-[18px] font-normal tracking-[-0.02em] text-[#09090b]">
+          <h1 className="text-[19px] font-normal leading-[1.3] tracking-[-0.02em] text-[#09090b]">
             {isSignup ? (
               <>
-                Create your{" "}
+                Create your
+                <br />
                 <span className="text-[#dc2626]">Task Board</span> account
               </>
             ) : (
               <>
-                Sign in to <span className="text-[#dc2626]">Task Board</span>
+                Sign in to
+                <br />
+                <span className="text-[#dc2626]">Task Board</span>
               </>
             )}
           </h1>
@@ -137,7 +140,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           <button
             type="submit"
             disabled={submitting}
-            className="clarity-transition inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-[4px] bg-[#09090b] px-4 text-[13px] font-normal text-white hover:bg-[#27272a] disabled:cursor-not-allowed disabled:opacity-75"
+            className="clarity-transition inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-[#09090b] px-4 text-[13px] font-normal text-white hover:bg-[#27272a] disabled:cursor-not-allowed disabled:opacity-75"
           >
             {submitting ? (
               <>
