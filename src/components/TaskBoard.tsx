@@ -29,17 +29,25 @@ export function TaskBoard({ user }: TaskBoardProps) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  // Collapsible sidebar state
+  const [sidebarExpanded, setSidebarExpanded] = useState(true);
+
   // Create task modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [status, setStatus] = useState<TaskStatus>("TODO");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const titleInputRef = useRef<HTMLInputElement | null>(null);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
 
-  // Drag-and-drop state
+  // Drag-and-drop state (silky smooth, zero flicker)
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<TaskStatus | null>(null);
+  const draggedTaskIdRef = useRef<string | null>(null);
+  const dragRafRef = useRef<number | null>(null);
+
   const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [shortcutLabel, setShortcutLabel] = useState("⌘K");
@@ -51,27 +59,56 @@ export function TaskBoard({ user }: TaskBoardProps) {
     setShortcutLabel(isMac ? "⌘K" : "Ctrl+K");
   }, []);
 
-  // Global keyboard shortcut (Cmd+K / Ctrl+K) to open New Task modal, Esc to close
+  // Keyboard shortcuts: Cmd+K / Ctrl+K opens New Task, Esc closes dropdown/modal
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setIsModalOpen(true);
         setFormError(null);
-      } else if (e.key === "Escape" && isModalOpen) {
-        setIsModalOpen(false);
+        setIsModalOpen(true);
+      } else if (e.key === "Escape") {
+        if (dropdownOpen) {
+          setDropdownOpen(false);
+        } else if (isModalOpen) {
+          setIsModalOpen(false);
+        }
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isModalOpen]);
+  }, [isModalOpen, dropdownOpen]);
+
+  // Close custom dropdown when clicking outside
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    function onMouseDown(e: MouseEvent) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", onMouseDown);
+    return () => document.removeEventListener("mousedown", onMouseDown);
+  }, [dropdownOpen]);
 
   useEffect(() => {
     if (isModalOpen) {
-      const timer = setTimeout(() => titleInputRef.current?.focus(), 20);
+      const timer = setTimeout(() => titleInputRef.current?.focus(), 30);
       return () => clearTimeout(timer);
+    } else {
+      setDropdownOpen(false);
     }
   }, [isModalOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (dragRafRef.current !== null) {
+        cancelAnimationFrame(dragRafRef.current);
+      }
+    };
+  }, []);
 
   const fetchTasks = useCallback(async () => {
     setLoading(true);
@@ -127,6 +164,7 @@ export function TaskBoard({ user }: TaskBoardProps) {
       setTasks((prev) => [data.task as TaskDTO, ...prev]);
       setTitle("");
       setStatus("TODO");
+      setDropdownOpen(false);
       setIsModalOpen(false);
     } catch {
       setFormError("Network error while creating task.");
@@ -174,13 +212,22 @@ export function TaskBoard({ user }: TaskBoardProps) {
     }
   }
 
+  // Defer visual dragging class with rAF so the browser snapshots a crisp drag ghost without stutter
   function onDragStart(event: DragEvent<HTMLDivElement>, taskId: string) {
-    setDraggedTaskId(taskId);
+    draggedTaskIdRef.current = taskId;
     event.dataTransfer.setData("text/plain", taskId);
     event.dataTransfer.effectAllowed = "move";
+    dragRafRef.current = requestAnimationFrame(() => {
+      setDraggedTaskId(taskId);
+    });
   }
 
   function onDragEnd() {
+    if (dragRafRef.current !== null) {
+      cancelAnimationFrame(dragRafRef.current);
+      dragRafRef.current = null;
+    }
+    draggedTaskIdRef.current = null;
     setDraggedTaskId(null);
     setDragOverColumn(null);
   }
@@ -196,13 +243,27 @@ export function TaskBoard({ user }: TaskBoardProps) {
     }
   }
 
+  function onDragLeaveColumn(
+    event: DragEvent<HTMLDivElement>,
+    columnStatus: TaskStatus
+  ) {
+    // Only clear when actually leaving the column container (prevents child-element flicker)
+    if (
+      dragOverColumn === columnStatus &&
+      !event.currentTarget.contains(event.relatedTarget as Node | null)
+    ) {
+      setDragOverColumn(null);
+    }
+  }
+
   function onDropColumn(
     event: DragEvent<HTMLDivElement>,
     targetStatus: TaskStatus
   ) {
     event.preventDefault();
     const taskId =
-      event.dataTransfer.getData("text/plain") || draggedTaskId;
+      event.dataTransfer.getData("text/plain") || draggedTaskIdRef.current;
+    draggedTaskIdRef.current = null;
     setDragOverColumn(null);
     setDraggedTaskId(null);
     if (taskId) {
@@ -228,202 +289,349 @@ export function TaskBoard({ user }: TaskBoardProps) {
     { TODO: [], IN_PROGRESS: [], DONE: [] } as Record<TaskStatus, TaskDTO[]>
   );
 
+  const initials = (user.name || user.email || "U")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+
   return (
-    <div className="min-h-screen bg-white text-[#09090b]">
-      {/* Top Bar — Company Logo + Single Primary CTA + Quiet Sign Out */}
-      <header className="border-b border-[#e4e4e7] bg-white">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
-            <Image
-              src="/company-logo.png"
-              alt="Digitally Next"
-              width={136}
-              height={42}
-              priority
-              className="h-7 w-auto shrink-0 object-contain"
-            />
-            <span className="h-4 w-px bg-[#e4e4e7]" aria-hidden="true" />
-            <div className="flex items-center gap-2 min-w-0">
-              <h1 className="truncate text-[14px] font-semibold tracking-[-0.01em] text-[#09090b]">
-                Task Board
-              </h1>
-              <span className="hidden text-[12px] text-[#71717a] sm:inline">
-                · {user.name}
-              </span>
+    <div className="flex min-h-screen bg-white text-[#09090b]">
+      {/* Collapsible GetClarity-style Sidebar */}
+      <aside
+        className={`clarity-sidebar sticky top-0 flex h-screen shrink-0 flex-col border-r border-[#e4e4e7] bg-[#fafafa] ${
+          sidebarExpanded ? "w-[220px]" : "w-[56px]"
+        }`}
+      >
+        {/* Sidebar Top: Toggle + Logo */}
+        <div className="flex h-14 items-center justify-between border-b border-[#e4e4e7] px-3">
+          {sidebarExpanded && (
+            <div className="min-w-0 overflow-hidden">
+              <Image
+                src="/company-logo.png"
+                alt="Digitally Next"
+                width={132}
+                height={40}
+                priority
+                className="h-7 w-auto object-contain"
+              />
             </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setSidebarExpanded((prev) => !prev)}
+            title={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+            aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
+            className="clarity-transition inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#09090b]"
+          >
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              className="h-4 w-4"
+              aria-hidden="true"
+            >
+              <rect
+                x="2"
+                y="2.5"
+                width="12"
+                height="11"
+                rx="1.5"
+                stroke="currentColor"
+                strokeWidth="1.3"
+              />
+              <path
+                d="M6 2.5V13.5"
+                stroke="currentColor"
+                strokeWidth="1.3"
+              />
+            </svg>
+          </button>
+        </div>
+
+        {/* Sidebar Navigation */}
+        <nav className="flex-1 p-2" aria-label="Primary">
+          <div
+            className={`flex h-8 items-center gap-2 rounded-[4px] bg-[#f4f4f5] px-2 text-[13px] font-normal text-[#09090b] ${
+              sidebarExpanded ? "justify-start" : "justify-center"
+            }`}
+          >
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              className="h-4 w-4 shrink-0 text-[#09090b]"
+              aria-hidden="true"
+            >
+              <rect
+                x="2"
+                y="2.5"
+                width="3.2"
+                height="11"
+                rx="0.75"
+                stroke="currentColor"
+                strokeWidth="1.3"
+              />
+              <rect
+                x="6.4"
+                y="2.5"
+                width="3.2"
+                height="7.5"
+                rx="0.75"
+                stroke="currentColor"
+                strokeWidth="1.3"
+              />
+              <rect
+                x="10.8"
+                y="2.5"
+                width="3.2"
+                height="9.5"
+                rx="0.75"
+                stroke="currentColor"
+                strokeWidth="1.3"
+              />
+            </svg>
+            {sidebarExpanded && <span className="truncate">Board</span>}
+          </div>
+        </nav>
+
+        {/* Sidebar Bottom: User Name + Sign Out */}
+        <div className="border-t border-[#e4e4e7] p-2">
+          <div
+            className={`mb-1 flex items-center gap-2 rounded-[4px] px-2 py-1.5 ${
+              sidebarExpanded ? "justify-start" : "justify-center"
+            }`}
+          >
+            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[4px] border border-[#e4e4e7] bg-white text-[11px] font-normal text-[#09090b]">
+              {initials}
+            </span>
+            {sidebarExpanded && (
+              <span className="truncate text-[13px] font-normal text-[#09090b]">
+                {user.name}
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setFormError(null);
-                setIsModalOpen(true);
-              }}
-              className="clarity-transition inline-flex h-8 cursor-pointer items-center gap-2 rounded-[6px] bg-[#09090b] px-3 text-[13px] font-medium text-white hover:bg-[#27272a]"
-            >
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            title="Sign out"
+            className={`clarity-transition flex h-8 w-full cursor-pointer items-center gap-2 rounded-[4px] px-2 text-[13px] font-normal text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#09090b] disabled:cursor-not-allowed disabled:opacity-70 ${
+              sidebarExpanded ? "justify-start" : "justify-center"
+            }`}
+          >
+            {loggingOut ? (
+              <span className="clarity-spinner shrink-0" aria-hidden="true" />
+            ) : (
               <svg
                 viewBox="0 0 16 16"
                 fill="none"
-                className="h-3.5 w-3.5"
+                className="h-4 w-4 shrink-0"
                 aria-hidden="true"
               >
                 <path
-                  d="M8 3.25V12.75M3.25 8H12.75"
+                  d="M6 2.5H3.5C2.95 2.5 2.5 2.95 2.5 3.5V12.5C2.5 13.05 2.95 13.5 3.5 13.5H6"
                   stroke="currentColor"
-                  strokeWidth="1.5"
+                  strokeWidth="1.3"
                   strokeLinecap="round"
                 />
+                <path
+                  d="M10.5 5L13.5 8L10.5 11M6.5 8H13"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </svg>
-              <span>New task</span>
-              <kbd className="hidden rounded-[3px] border border-white/20 bg-white/10 px-1.5 py-0.5 text-[11px] font-normal leading-none text-white/80 sm:inline-block">
-                {shortcutLabel}
-              </kbd>
-            </button>
+            )}
+            {sidebarExpanded && (
+              <span>{loggingOut ? "Signing out..." : "Sign out"}</span>
+            )}
+          </button>
+        </div>
+      </aside>
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={loggingOut}
-              className="clarity-transition inline-flex h-8 cursor-pointer items-center rounded-[6px] border border-[#e4e4e7] bg-white px-3 text-[13px] font-medium text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#09090b] disabled:opacity-60"
-            >
-              {loggingOut ? "Signing out..." : "Sign out"}
-            </button>
+      {/* Main Content Area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Minimal Top Bar: Logo (when sidebar collapsed) + Single Primary CTA */}
+        <header className="flex h-14 items-center justify-between gap-4 border-b border-[#e4e4e7] bg-white px-4 sm:px-6">
+          <div className="flex items-center">
+            {!sidebarExpanded && (
+              <Image
+                src="/company-logo.png"
+                alt="Digitally Next"
+                width={126}
+                height={38}
+                priority
+                className="h-7 w-auto object-contain"
+              />
+            )}
           </div>
-        </div>
-      </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <p className="text-[13px] text-[#71717a]">
-            Drag and drop tasks across columns to update their status.
-          </p>
-          <span className="text-[12px] font-medium tabular-nums text-[#71717a]">
-            {loading ? "Loading..." : `${tasks.length} total`}
-          </span>
-        </div>
-
-        {loadError && (
-          <div
-            role="alert"
-            className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] text-red-700"
+          <button
+            type="button"
+            onClick={() => {
+              setFormError(null);
+              setIsModalOpen(true);
+            }}
+            className="clarity-transition inline-flex h-8 cursor-pointer items-center gap-2 rounded-[4px] bg-[#09090b] px-3 text-[13px] font-normal text-white hover:bg-[#27272a]"
           >
-            <span>{loadError}</span>
-            <button
-              type="button"
-              onClick={fetchTasks}
-              className="cursor-pointer font-medium underline hover:text-red-800"
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              className="h-3.5 w-3.5"
+              aria-hidden="true"
             >
-              Retry
-            </button>
+              <path
+                d="M8 3.25V12.75M3.25 8H12.75"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span>New task</span>
+            <kbd className="hidden rounded-[3px] border border-white/20 bg-white/10 px-1.5 py-0.5 text-[11px] font-normal leading-none text-white/80 sm:inline-block">
+              {shortcutLabel}
+            </kbd>
+          </button>
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <p className="text-[13px] font-normal text-[#71717a]">
+              Drag and drop tasks across columns to update their status.
+            </p>
+            <span className="text-[12px] font-normal tabular-nums text-[#71717a]">
+              {loading ? "Loading..." : `${tasks.length} total`}
+            </span>
           </div>
-        )}
 
-        {/* 3-Column Kanban Board */}
-        <section
-          aria-label="Kanban Board"
-          className="grid grid-cols-1 gap-3 md:grid-cols-3"
-        >
-          {TASK_STATUSES.map((colStatus) => {
-            const columnTasks = tasksByStatus[colStatus];
-            const isDragOver = dragOverColumn === colStatus;
-
-            return (
-              <div
-                key={colStatus}
-                onDragOver={(e) => onDragOverColumn(e, colStatus)}
-                onDragLeave={() => {
-                  if (dragOverColumn === colStatus) {
-                    setDragOverColumn(null);
-                  }
-                }}
-                onDrop={(e) => onDropColumn(e, colStatus)}
-                className={`clarity-transition flex min-h-[420px] flex-col gap-2 rounded-xl border p-3 ${
-                  isDragOver
-                    ? "border-[#71717a] bg-[#f4f4f5]"
-                    : "border-[#e4e4e7] bg-[#fafafa]"
-                }`}
+          {loadError && (
+            <div
+              role="alert"
+              className="mb-4 flex items-center justify-between gap-3 rounded-[4px] border border-red-200 bg-red-50 px-4 py-2.5 text-[13px] font-normal text-red-700"
+            >
+              <span>{loadError}</span>
+              <button
+                type="button"
+                onClick={fetchTasks}
+                className="cursor-pointer font-normal underline hover:text-red-800"
               >
-                {/* Column Header (32px height, left icon + title, right tabular count) */}
-                <div className="flex h-8 min-h-8 items-center justify-between px-1">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-[#71717a]">
-                      <StatusIcon status={colStatus} />
-                    </span>
-                    <h2 className="truncate text-[13px] font-semibold tracking-[0.01rem] text-[#09090b]">
-                      {TASK_STATUS_LABELS[colStatus]}
-                    </h2>
-                  </div>
-                  <span className="text-[13px] font-medium tabular-nums text-[#71717a]">
-                    {loading ? "–" : columnTasks.length}
-                  </span>
-                </div>
+                Retry
+              </button>
+            </div>
+          )}
 
-                {/* Cards container */}
-                <div className="flex flex-1 flex-col gap-2">
-                  {loading ? (
-                    <>
-                      <div className="h-[74px] animate-pulse rounded-xl border border-[#e5e5e3] bg-white" />
-                      <div className="h-[74px] animate-pulse rounded-xl border border-[#e5e5e3] bg-white" />
-                    </>
-                  ) : columnTasks.length === 0 ? (
-                    <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-[#e4e4e7] px-4 py-8 text-center">
-                      <p className="text-[12px] text-[#a1a1aa]">
-                        {isDragOver
-                          ? `Drop to move to ${TASK_STATUS_LABELS[colStatus]}`
-                          : "No tasks"}
-                      </p>
+          {/* 3-Column Kanban Board (crisp rectangle geometry) */}
+          <section
+            aria-label="Kanban Board"
+            className="grid grid-cols-1 gap-3 md:grid-cols-3"
+          >
+            {TASK_STATUSES.map((colStatus) => {
+              const columnTasks = tasksByStatus[colStatus];
+              const isDragOver = dragOverColumn === colStatus;
+
+              return (
+                <div
+                  key={colStatus}
+                  onDragOver={(e) => onDragOverColumn(e, colStatus)}
+                  onDragLeave={(e) => onDragLeaveColumn(e, colStatus)}
+                  onDrop={(e) => onDropColumn(e, colStatus)}
+                  className={`clarity-transition flex min-h-[440px] flex-col gap-2 rounded-[6px] border p-3 ${
+                    isDragOver
+                      ? "border-[#09090b] bg-[#f4f4f5]"
+                      : "border-[#e4e4e7] bg-[#fafafa]"
+                  }`}
+                >
+                  {/* Column Header (32px height, left icon + title, right tabular count) */}
+                  <div className="flex h-8 min-h-8 items-center justify-between px-1">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center text-[#71717a]">
+                        <StatusIcon status={colStatus} />
+                      </span>
+                      <h2 className="truncate text-[13px] font-normal tracking-[0.01rem] text-[#09090b]">
+                        {TASK_STATUS_LABELS[colStatus]}
+                      </h2>
                     </div>
-                  ) : (
-                    columnTasks.map((task) => {
-                      const isDragging = draggedTaskId === task.id;
-                      const isUpdating = updatingTaskId === task.id;
+                    <span className="text-[13px] font-normal tabular-nums text-[#71717a]">
+                      {loading ? "–" : columnTasks.length}
+                    </span>
+                  </div>
 
-                      return (
-                        <div
-                          key={task.id}
-                          draggable={!isUpdating}
-                          onDragStart={(e) => onDragStart(e, task.id)}
-                          onDragEnd={onDragEnd}
-                          className={`clarity-transition cursor-grab rounded-xl border border-[#e5e5e3] bg-white p-4 active:cursor-grabbing ${
-                            isDragging
-                              ? "bg-[#e4e4e7] opacity-45"
-                              : "hover:bg-[#fafaf9]"
-                          } ${isUpdating ? "opacity-70" : ""}`}
-                        >
-                          <p className="text-[13px] font-medium leading-snug text-[#09090b]">
-                            {task.title}
-                          </p>
-                          <div className="mt-3 flex items-center justify-between gap-2 text-[12px] text-[#71717a]">
-                            <span className="inline-flex items-center gap-1.5">
-                              <StatusIcon
-                                status={task.status}
-                                className="h-3.5 w-3.5"
-                              />
-                              <span>{TASK_STATUS_LABELS[task.status]}</span>
-                            </span>
-                            <span className="tabular-nums text-[#a1a1aa]">
-                              {new Date(task.updatedAt).toLocaleDateString(
-                                undefined,
-                                {
-                                  month: "short",
-                                  day: "numeric",
-                                }
-                              )}
-                            </span>
+                  {/* Cards container */}
+                  <div className="flex flex-1 flex-col gap-2">
+                    {loading ? (
+                      <>
+                        <div className="h-[74px] animate-pulse rounded-[4px] border border-[#e5e5e3] bg-white" />
+                        <div className="h-[74px] animate-pulse rounded-[4px] border border-[#e5e5e3] bg-white" />
+                      </>
+                    ) : columnTasks.length === 0 ? (
+                      <div className="flex flex-1 items-center justify-center rounded-[4px] border border-dashed border-[#e4e4e7] px-4 py-8 text-center">
+                        <p className="text-[12px] font-normal text-[#a1a1aa]">
+                          {isDragOver
+                            ? `Drop in ${TASK_STATUS_LABELS[colStatus]}`
+                            : "No tasks"}
+                        </p>
+                      </div>
+                    ) : (
+                      columnTasks.map((task) => {
+                        const isDragging = draggedTaskId === task.id;
+                        const isUpdating = updatingTaskId === task.id;
+
+                        return (
+                          <div
+                            key={task.id}
+                            draggable={!isUpdating}
+                            onDragStart={(e) => onDragStart(e, task.id)}
+                            onDragEnd={onDragEnd}
+                            className={`clarity-transition select-none cursor-grab rounded-[4px] border border-[#e5e5e3] bg-white p-4 active:cursor-grabbing ${
+                              isDragging
+                                ? "opacity-40 bg-[#f4f4f5] border-dashed border-[#a1a1aa]"
+                                : "hover:bg-[#fafaf9] hover:border-[#d4d4d8]"
+                            } ${isUpdating ? "opacity-70" : ""}`}
+                          >
+                            <p className="text-[13px] font-normal leading-snug text-[#09090b]">
+                              {task.title}
+                            </p>
+                            <div className="mt-3 flex items-center justify-between gap-2 text-[12px] font-normal text-[#71717a]">
+                              <span className="inline-flex items-center gap-1.5">
+                                {isUpdating ? (
+                                  <span
+                                    className="clarity-spinner"
+                                    style={{ width: 12, height: 12 }}
+                                    aria-hidden="true"
+                                  />
+                                ) : (
+                                  <StatusIcon
+                                    status={task.status}
+                                    className="h-3.5 w-3.5"
+                                  />
+                                )}
+                                <span>{TASK_STATUS_LABELS[task.status]}</span>
+                              </span>
+                              <span className="tabular-nums text-[#a1a1aa]">
+                                {new Date(task.updatedAt).toLocaleDateString(
+                                  undefined,
+                                  {
+                                    month: "short",
+                                    day: "numeric",
+                                  }
+                                )}
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })
-                  )}
+                        );
+                      })
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </section>
-      </main>
+              );
+            })}
+          </section>
+        </main>
+      </div>
 
-      {/* Single Primary Action Modal: Create Task */}
+      {/* Create Task Modal */}
       {isModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 px-4"
@@ -433,13 +641,13 @@ export function TaskBoard({ user }: TaskBoardProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-task-title"
-            className="clarity-modal-enter w-full max-w-md rounded-xl border border-[#e4e4e7] bg-white p-5"
+            className="clarity-modal-enter w-full max-w-md rounded-[6px] border border-[#e4e4e7] bg-white p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#e4e4e7] pb-3">
               <h2
                 id="create-task-title"
-                className="text-[14px] font-semibold text-[#09090b]"
+                className="text-[14px] font-normal text-[#09090b]"
               >
                 Create new task
               </h2>
@@ -453,14 +661,8 @@ export function TaskBoard({ user }: TaskBoardProps) {
               </button>
             </div>
 
-            <form onSubmit={handleCreateTask} className="mt-4 space-y-4">
-              <div>
-                <label
-                  htmlFor="task-title"
-                  className="mb-1.5 block text-[13px] font-medium text-[#09090b]"
-                >
-                  Task title
-                </label>
+            <form onSubmit={handleCreateTask} className="mt-5 space-y-4">
+              <div className="floating-field">
                 <input
                   ref={titleInputRef}
                   id="task-title"
@@ -469,34 +671,110 @@ export function TaskBoard({ user }: TaskBoardProps) {
                   maxLength={200}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Review API authentication flow"
-                  className="clarity-transition block h-9 w-full rounded-[6px] border border-[#e4e4e7] bg-white px-3 text-[13px] text-[#09090b] placeholder:text-[#a1a1aa] focus:border-[#09090b] focus:outline-none"
+                  placeholder=" "
+                  className="floating-input"
                 />
+                <label htmlFor="task-title" className="floating-label">
+                  Task title
+                </label>
               </div>
 
-              <div>
-                <label
-                  htmlFor="task-status"
-                  className="mb-1.5 block text-[13px] font-medium text-[#09090b]"
-                >
+              {/* Custom Progressive-Expansion Animated Dropdown */}
+              <div ref={dropdownRef} className="relative">
+                <span className="mb-1.5 block text-[12px] font-normal text-[#71717a]">
                   Column
-                </label>
-                <select
-                  id="task-status"
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as TaskStatus)}
-                  className="clarity-transition block h-9 w-full rounded-[6px] border border-[#e4e4e7] bg-white px-3 text-[13px] text-[#09090b] focus:border-[#09090b] focus:outline-none"
+                </span>
+                <button
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={dropdownOpen}
+                  onClick={() => setDropdownOpen((prev) => !prev)}
+                  className="clarity-transition flex h-10 w-full cursor-pointer items-center justify-between rounded-[4px] border border-[#e4e4e7] bg-white px-3 text-[13px] font-normal text-[#09090b] hover:border-[#a1a1aa] focus:border-[#09090b] focus:outline-none"
                 >
-                  {TASK_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {TASK_STATUS_LABELS[s]}
-                    </option>
-                  ))}
-                </select>
+                  <span className="inline-flex items-center gap-2">
+                    <StatusIcon
+                      status={status}
+                      className="h-3.5 w-3.5 text-[#71717a]"
+                    />
+                    <span>{TASK_STATUS_LABELS[status]}</span>
+                  </span>
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    className={`h-3.5 w-3.5 text-[#71717a] transition-transform duration-150 ${
+                      dropdownOpen ? "rotate-180" : "rotate-0"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M4 6L8 10L12 6"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+
+                <div
+                  className="clarity-dropdown-shell mt-1 rounded-[4px] border border-[#e4e4e7] bg-white"
+                  data-open={dropdownOpen ? "true" : "false"}
+                  style={{
+                    borderWidth: dropdownOpen ? 1 : 0,
+                  }}
+                >
+                  <div className="clarity-dropdown-inner">
+                    <ul role="listbox" aria-label="Select column" className="p-1">
+                      {TASK_STATUSES.map((option) => {
+                        const selected = option === status;
+                        return (
+                          <li key={option} role="option" aria-selected={selected}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setStatus(option);
+                                setDropdownOpen(false);
+                              }}
+                              className={`clarity-transition flex h-8 w-full cursor-pointer items-center justify-between rounded-[4px] px-2.5 text-[13px] font-normal ${
+                                selected
+                                  ? "bg-[#f4f4f5] text-[#09090b]"
+                                  : "text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#09090b]"
+                              }`}
+                            >
+                              <span className="inline-flex items-center gap-2">
+                                <StatusIcon
+                                  status={option}
+                                  className="h-3.5 w-3.5"
+                                />
+                                <span>{TASK_STATUS_LABELS[option]}</span>
+                              </span>
+                              {selected && (
+                                <svg
+                                  viewBox="0 0 16 16"
+                                  fill="none"
+                                  className="h-3.5 w-3.5 text-[#09090b]"
+                                  aria-hidden="true"
+                                >
+                                  <path
+                                    d="M3.5 8.5L6.5 11.5L12.5 4.5"
+                                    stroke="currentColor"
+                                    strokeWidth="1.4"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  />
+                                </svg>
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </div>
               </div>
 
               {formError && (
-                <p role="alert" className="text-[12px] text-red-600">
+                <p role="alert" className="text-[12px] font-normal text-red-600">
                   {formError}
                 </p>
               )}
@@ -505,16 +783,23 @@ export function TaskBoard({ user }: TaskBoardProps) {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="clarity-transition h-8 cursor-pointer rounded-[6px] border border-[#e4e4e7] bg-white px-3 text-[13px] font-medium text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#09090b]"
+                  className="clarity-transition h-8 cursor-pointer rounded-[4px] border border-[#e4e4e7] bg-white px-3 text-[13px] font-normal text-[#71717a] hover:bg-[#f4f4f5] hover:text-[#09090b]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="clarity-transition h-8 cursor-pointer rounded-[6px] bg-[#09090b] px-3.5 text-[13px] font-medium text-white hover:bg-[#27272a] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="clarity-transition inline-flex h-8 cursor-pointer items-center justify-center gap-2 rounded-[4px] bg-[#09090b] px-3.5 text-[13px] font-normal text-white hover:bg-[#27272a] disabled:cursor-not-allowed disabled:opacity-75"
                 >
-                  {creating ? "Creating..." : "Create task"}
+                  {creating ? (
+                    <>
+                      <span className="clarity-spinner" aria-hidden="true" />
+                      <span>Creating...</span>
+                    </>
+                  ) : (
+                    "Create task"
+                  )}
                 </button>
               </div>
             </form>

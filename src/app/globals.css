@@ -9,6 +9,7 @@
   --text-primary: #09090b;
   --text-secondary: #71717a;
   --text-muted: #a1a1aa;
+  --brand-red: #dc2626;
 }
 
 @layer base {
@@ -18,6 +19,7 @@
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
       "Helvetica Neue", Arial, sans-serif;
     font-size: 13px;
+    font-weight: 400;
     line-height: 1.5;
     letter-spacing: 0.01rem;
     font-feature-settings: "cv11", "ss03";
@@ -27,7 +29,11 @@
 
 .clarity-transition {
   transition: background-color 80ms linear, border-color 80ms linear,
-    color 80ms linear;
+    color 80ms linear, opacity 80ms linear;
+}
+
+.clarity-sidebar {
+  transition: width 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .clarity-modal-enter {
@@ -45,9 +51,107 @@
   }
 }
 
+/* Progressive expansion / collapse for custom dropdown (GetClarity workspace-switcher style) */
+.clarity-dropdown-shell {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: grid-template-rows 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 120ms ease-out,
+    transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.clarity-dropdown-shell[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.clarity-dropdown-inner {
+  overflow: hidden;
+}
+
+/* Crisp inline button spinner */
+.clarity-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: claritySpin 600ms linear infinite;
+}
+
+@keyframes claritySpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Floating notched label inputs */
+.floating-field {
+  position: relative;
+}
+
+.floating-input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-primary);
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  outline: none;
+  transition: border-color 100ms linear;
+}
+
+.floating-input:focus {
+  border-color: #09090b;
+}
+
+.floating-label {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-muted);
+  background: #ffffff;
+  pointer-events: none;
+  transform-origin: left center;
+  transition: top 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    font-size 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 120ms linear;
+}
+
+.floating-input:focus + .floating-label,
+.floating-input:not(:placeholder-shown) + .floating-label {
+  top: 0;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: #09090b;
+}
+
+.floating-input:not(:focus):not(:placeholder-shown) + .floating-label {
+  color: var(--text-secondary);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .clarity-transition,
-  .clarity-modal-enter {
+  .clarity-sidebar,
+  .clarity-modal-enter,
+  .clarity-dropdown-shell,
+  .floating-label,
+  .floating-input {
     transition: none !important;
     animation: none !important;
   }
