@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -52,19 +53,24 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6">
-          <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white">
-            TB
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+    <main className="flex min-h-screen items-center justify-center bg-[#fafafa] px-4 py-12">
+      <div className="w-full max-w-[380px] rounded-xl border border-[#e4e4e7] bg-white p-6">
+        <div className="mb-6 border-b border-[#e4e4e7] pb-4">
+          <Image
+            src="/company-logo.png"
+            alt="Digitally Next"
+            width={148}
+            height={46}
+            priority
+            className="h-8 w-auto object-contain"
+          />
+          <h1 className="mt-4 text-[18px] font-semibold tracking-[-0.02em] text-[#09090b]">
             {isSignup ? "Create your account" : "Sign in to Task Board"}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-[13px] text-[#71717a]">
             {isSignup
-              ? "Start tracking your tasks in a clean workspace."
-              : "Enter your credentials to access your task board."}
+              ? "Set up your workspace to manage tasks."
+              : "Enter your credentials to open your board."}
           </p>
         </div>
 
@@ -73,7 +79,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             <div>
               <label
                 htmlFor="name"
-                className="mb-1.5 block text-sm font-medium text-slate-700"
+                className="mb-1.5 block text-[13px] font-medium text-[#09090b]"
               >
                 Full name
               </label>
@@ -87,7 +93,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Jane Doe"
-                className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="clarity-transition block h-9 w-full rounded-[6px] border border-[#e4e4e7] bg-white px-3 text-[13px] text-[#09090b] placeholder:text-[#a1a1aa] focus:border-[#09090b] focus:outline-none"
               />
             </div>
           )}
@@ -95,7 +101,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           <div>
             <label
               htmlFor="email"
-              className="mb-1.5 block text-sm font-medium text-slate-700"
+              className="mb-1.5 block text-[13px] font-medium text-[#09090b]"
             >
               Email address
             </label>
@@ -108,14 +114,14 @@ export function AuthForm({ mode }: AuthFormProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="clarity-transition block h-9 w-full rounded-[6px] border border-[#e4e4e7] bg-white px-3 text-[13px] text-[#09090b] placeholder:text-[#a1a1aa] focus:border-[#09090b] focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="password"
-              className="mb-1.5 block text-sm font-medium text-slate-700"
+              className="mb-1.5 block text-[13px] font-medium text-[#09090b]"
             >
               Password
             </label>
@@ -129,14 +135,14 @@ export function AuthForm({ mode }: AuthFormProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={isSignup ? "At least 8 characters" : "••••••••"}
-              className="block w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="clarity-transition block h-9 w-full rounded-[6px] border border-[#e4e4e7] bg-white px-3 text-[13px] text-[#09090b] placeholder:text-[#a1a1aa] focus:border-[#09090b] focus:outline-none"
             />
           </div>
 
           {error && (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700"
+              className="rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-red-700"
             >
               {error}
             </div>
@@ -145,7 +151,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 disabled:cursor-not-allowed disabled:opacity-60"
+            className="clarity-transition h-9 w-full cursor-pointer rounded-[6px] bg-[#09090b] px-4 text-[13px] font-medium text-white hover:bg-[#27272a] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting
               ? isSignup
@@ -157,11 +163,11 @@ export function AuthForm({ mode }: AuthFormProps) {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-600">
+        <p className="mt-5 text-center text-[13px] text-[#71717a]">
           {isSignup ? "Already have an account? " : "Don't have an account? "}
           <Link
             href={isSignup ? "/login" : "/signup"}
-            className="font-medium text-indigo-600 hover:text-indigo-700"
+            className="font-medium text-[#09090b] underline-offset-4 hover:underline"
           >
             {isSignup ? "Sign in" : "Create one"}
           </Link>

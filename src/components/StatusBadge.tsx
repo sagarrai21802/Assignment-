@@ -1,24 +1,78 @@
-import { TASK_STATUS_LABELS, type TaskStatus } from "@/lib/validators";
+import type { TaskStatus } from "@/lib/validators";
 
-const STATUS_STYLES: Record<TaskStatus, string> = {
-  TODO: "bg-slate-100 text-slate-700 ring-slate-200",
-  IN_PROGRESS: "bg-amber-50 text-amber-800 ring-amber-200",
-  DONE: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-};
+interface StatusIconProps {
+  status: TaskStatus;
+  className?: string;
+}
 
-const DOT_STYLES: Record<TaskStatus, string> = {
-  TODO: "bg-slate-400",
-  IN_PROGRESS: "bg-amber-500",
-  DONE: "bg-emerald-500",
-};
+export function StatusIcon({ status, className = "h-4 w-4" }: StatusIconProps) {
+  if (status === "DONE") {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        aria-hidden="true"
+        className={className}
+      >
+        <circle
+          cx="8"
+          cy="8"
+          r="6.25"
+          stroke="currentColor"
+          strokeWidth="1.4"
+        />
+        <path
+          d="M5.4 8.1L7.15 9.85L10.65 6.35"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
 
-export function StatusBadge({ status }: { status: TaskStatus }) {
+  if (status === "IN_PROGRESS") {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        aria-hidden="true"
+        className={className}
+      >
+        <circle
+          cx="8"
+          cy="8"
+          r="6.25"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeDasharray="2.2 2.2"
+        />
+        <path
+          d="M8 4.75V8L10.25 9.25"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${STATUS_STYLES[status]}`}
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      className={className}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${DOT_STYLES[status]}`} />
-      {TASK_STATUS_LABELS[status]}
-    </span>
+      <circle
+        cx="8"
+        cy="8"
+        r="6.25"
+        stroke="currentColor"
+        strokeWidth="1.4"
+      />
+    </svg>
   );
 }
